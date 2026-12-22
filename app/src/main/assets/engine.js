@@ -19,17 +19,17 @@ function backgroundTiles(data,width,height,top,bottom) {
         let mode=0,frequency=-1;
         for (const [key,count] of counts) if (count>frequency) {mode=key;frequency=count;}
         const offset=(ty*columns+tx)*3;
-        colors[offset]=((mode>>8)&15)*17+8;
-        colors[offset+1]=((mode>>4)&15)*17+8;
-        colors[offset+2]=(mode&15)*17+8;
+        colors[offset]=((mode>>8)&15)*16+8;
+        colors[offset+1]=((mode>>4)&15)*16+8;
+        colors[offset+2]=(mode&15)*16+8;
     }
     return {tile,columns,colors};
 }
 
 function scanBoard(data,width,height) {
-    // Leave only the status/navigation margins out. Games place their boards
-    // at different vertical offsets and some let the board fill most of view.
-    const top=Math.round(height*.055), bottom=Math.round(height*.945);
+    // Leave out the game's header (level, hearts, divider) and footer buttons,
+    // which would otherwise look like pieces blocking the board.
+    const top=Math.round(height*.14), bottom=Math.round(height*.855);
     const background=backgroundTiles(data,width,height,top,bottom);
     const mask=new Uint8Array(width*height);
     const labels=new Int32Array(mask.length);
@@ -121,7 +121,9 @@ function makeCollisionGrid(data,width,height,labels,pieces) {
             }).length>=piece.pixels.length*.70) omitted.add(mark.id);
     }
     for (const piece of pieces) {
-        if (piece.pixels.length<=2 || (piece.pixels.length<=5 &&
+        // Screenshots can carry a hairline along one side of the display.
+        const hairline=piece.maxX-piece.minX<3 && (piece.minX===0 || piece.maxX===width-1);
+        if (hairline || piece.pixels.length<=2 || (piece.pixels.length<=5 &&
             guideMarks.some(mark=>Math.abs(piece.minX-mark.x)<=diameter*.62 &&
                 Math.abs(piece.minY-mark.y)<=diameter*.62))) omitted.add(piece.id);
     }
@@ -433,7 +435,7 @@ function bombMarkers(board) {
     const red=new Uint8Array(width*bottom);
     for (let pixel=width*top;pixel<red.length;pixel++) {
         const i=pixel*4,r=data[i],g=data[i+1],b=data[i+2];
-        if (r>=155 && r-g>=85 && r-b>=65) red[pixel]=1;
+        if (r>=155 && r-g>=85 && r-b>=65 && b<120) red[pixel]=1;
     }
     const markers=[];
     for (let pixel=width*top;pixel<red.length;pixel++) {

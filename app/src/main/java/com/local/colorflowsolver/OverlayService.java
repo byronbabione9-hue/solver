@@ -473,7 +473,7 @@ public class OverlayService extends AccessibilityService {
         this.recoveredClears = 0;
         this.bombLevel = false;
         this.bombPlanNotice = "";
-        this.zoomsRemaining = moveCollector ? 2 : 0;
+        this.zoomsRemaining = 0;
         updateControls();
         this.progressDeadline = SystemClock.uptimeMillis() + 30000;
         queueCapture(this.ticket, 0L);
@@ -760,7 +760,7 @@ public class OverlayService extends AccessibilityService {
         int request = this.ticket + 1;
         this.ticket = request;
         this.recoveredClears = this.levelsCleared;
-        this.zoomsRemaining = 2;
+        this.zoomsRemaining = 0;
         this.gestureInFlight = false;
         this.bar.setVisibility(0);
         this.main.removeCallbacks(this.timeout);
@@ -1022,7 +1022,7 @@ public class OverlayService extends AccessibilityService {
             if (OverlayService.this.isCurrent(this.val$request)) {
                 OverlayService.this.gestureInFlight = false;
                 if ("next".equals(this.val$kind)) {
-                    OverlayService.this.zoomsRemaining = 2;
+                    OverlayService.this.zoomsRemaining = 0;
                     OverlayService.this.bombLevel = false;
                 }
                 if ("zoom".equals(this.val$kind)) {

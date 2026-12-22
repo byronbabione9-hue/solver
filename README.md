@@ -11,6 +11,8 @@ Open this folder in Android Studio, install Android SDK Platform 35 and JDK 17, 
 - The accessibility service now accepts any foreground app instead of requiring one hard-coded game package.
 - The offline image reader estimates local board background colors and scans a wider vertical area.
 - The reader proceeds when it recognizes a straight arrow, even when the app is not Color Flow.
+- Autoplay recognizes and taps Easy Go Arrow's blue **Next Level** button, then continues solving up to the configured level limit (999 by default). Set the limit with **Levels** and start autoplay with **Start**.
+- Autoplay waits three seconds before scanning each level after starting or advancing, to allow the board zoom animation to settle. If no clear arrow is found, it taps the game's **#** grid toggle once per level and scans again.
 - It keeps the old Color Flow completion button and ruler handling. Other games can have different level-completion screens and may need a manual tap.
 
 The arrow path detector still expects straight exit arrows with clear visual contrast. This source does not promise compatibility with every arrow game or special board mechanic. Test each game before relying on autoplay.

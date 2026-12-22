@@ -44,6 +44,7 @@ import org.json.JSONObject;
 /* loaded from: classes2.dex */
 public class OverlayService extends AccessibilityService {
     private static final int MAX_IMAGE_EDGE = 1600;
+    private static final long LEVEL_SETTLE_MS = 3000L;
     private static final String SOLVER_URL = "file:///android_asset/solver.html";
     private static final String TAG = "ArrowGameSolver";
     private LinearLayout bar;
@@ -55,6 +56,7 @@ public class OverlayService extends AccessibilityService {
     private Geometry geometry;
     private boolean gestureInFlight;
     private long lastCaptureStarted;
+    private long levelSettleUntil;
     private AlertDialog levelPicker;
     private Button levels;
     private int levelsCleared;
@@ -416,6 +418,7 @@ public class OverlayService extends AccessibilityService {
         this.busy = false;
         this.performDrag = false;
         this.gestureInFlight = false;
+        this.levelSettleUntil = 0L;
         this.geometry = null;
         this.main.removeCallbacks(this.timeout);
         if (this.marks != null) {
@@ -474,6 +477,7 @@ public class OverlayService extends AccessibilityService {
         this.bombLevel = false;
         this.bombPlanNotice = "";
         this.zoomsRemaining = 0;
+        this.levelSettleUntil = moveCollector ? SystemClock.uptimeMillis() + LEVEL_SETTLE_MS : 0L;
         updateControls();
         this.progressDeadline = SystemClock.uptimeMillis() + 30000;
         queueCapture(this.ticket, 0L);
@@ -519,6 +523,11 @@ public class OverlayService extends AccessibilityService {
     /* renamed from: takeCapture, reason: merged with bridge method [inline-methods] */
     public void lambda$queueCapture$7(int request, Geometry expected) {
         if (isCurrent(request)) {
+            long settleDelay = this.levelSettleUntil - SystemClock.uptimeMillis();
+            if (this.performDrag && settleDelay > 0L) {
+                queueCapture(request, settleDelay);
+                return;
+            }
             this.lastCaptureStarted = SystemClock.uptimeMillis();
             if (this.performDrag && waitForGameWindow(request)) {
                 return;
@@ -1024,6 +1033,7 @@ public class OverlayService extends AccessibilityService {
                 if ("next".equals(this.val$kind)) {
                     OverlayService.this.zoomsRemaining = 0;
                     OverlayService.this.bombLevel = false;
+                    OverlayService.this.levelSettleUntil = SystemClock.uptimeMillis() + LEVEL_SETTLE_MS;
                 }
                 if ("zoom".equals(this.val$kind)) {
                     OverlayService overlayService = OverlayService.this;
@@ -1048,7 +1058,9 @@ public class OverlayService extends AccessibilityService {
                 }
                 final int next = this.val$index + 1;
                 if (this.val$points == null || next >= this.val$points.length) {
-                    OverlayService.this.queueCapture(this.val$request, "ruler".equals(this.val$kind) ? 0L : 450L);
+                    long delay = "ruler".equals(this.val$kind) ? 0L
+                            : "grid".equals(this.val$kind) ? 800L : 450L;
+                    OverlayService.this.queueCapture(this.val$request, delay);
                     return;
                 }
                 final int boardWindow2 = OverlayService.this.windowId;

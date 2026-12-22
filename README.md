@@ -1,1 +1,20 @@
-# solver
+# Arrow Game Solver source
+
+This is a reconstructed Android Studio project for the offline arrow solver. The Java Android layer was recovered from the v0.22 APK with JADX because the original Gradle source was not present in the workspace. The source includes manual cleanup of the recovered record class and a fix for the game-package restriction that prevented it from starting in other apps.
+
+## Build
+
+Open this folder in Android Studio, install Android SDK Platform 35 and JDK 17, sync Gradle, then choose **Build > Build APK(s)**. The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+## What changed
+
+- The accessibility service now accepts any foreground app instead of requiring one hard-coded game package.
+- The offline image reader estimates local board background colors and scans a wider vertical area.
+- The reader proceeds when it recognizes a straight arrow, even when the app is not Color Flow.
+- It keeps the old Color Flow completion button and ruler handling. Other games can have different level-completion screens and may need a manual tap.
+
+The arrow path detector still expects straight exit arrows with clear visual contrast. This source does not promise compatibility with every arrow game or special board mechanic. Test each game before relying on autoplay.
+
+## Recovered-source note
+
+The Java files are decompiled and cleaned up, not the authoring originals. This project has not been built or emulator-tested in this workspace.

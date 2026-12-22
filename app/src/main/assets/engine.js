@@ -123,7 +123,10 @@ function makeCollisionGrid(data,width,height,labels,pieces) {
     for (const piece of pieces) {
         // Screenshots can carry a hairline along one side of the display.
         const hairline=piece.maxX-piece.minX<3 && (piece.minX===0 || piece.maxX===width-1);
-        if (hairline || piece.pixels.length<=2 || (piece.pixels.length<=5 &&
+        // Cleared arrows can leave dots behind. Anything this small is a
+        // dot, never an arrow, whatever its colour.
+        const dot=piece.maxX-piece.minX<diameter && piece.maxY-piece.minY<diameter;
+        if (dot || hairline || piece.pixels.length<=2 || (piece.pixels.length<=5 &&
             guideMarks.some(mark=>Math.abs(piece.minX-mark.x)<=diameter*.62 &&
                 Math.abs(piece.minY-mark.y)<=diameter*.62))) omitted.add(piece.id);
     }

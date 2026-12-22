@@ -113,10 +113,10 @@ async function scanImage(source,request,autoplay,levelLimit=0,needsZoom=false,si
             played=true;
             panAttempts=0;
             rulerRequested=false;
-            if (levelLimit>0 && !singleTap && !bombLevel && action.head.guide) {
+            if (levelLimit>0 && !singleTap && !bombLevel) {
                 const batch=[action];
                 for (const candidate of candidates) {
-                    if (candidate.head.guide && batch.every(move=>independentExit(move,candidate))) {
+                    if (batch.every(move=>independentExit(move,candidate))) {
                         batch.push(candidate);
                     }
                 }

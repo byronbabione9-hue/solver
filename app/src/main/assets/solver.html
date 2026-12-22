@@ -7,7 +7,7 @@
 <script>
 let session=-1, completionFrames=0, moving=[], rejected=[], played=false, rulerRequested=false, gridRequested=false;
 
-let levelsCleared=0, completionHandled=false, pendingBatch=[], bombLevel=false, lastPan=null, panAttempts=0;
+let levelsCleared=0, completionHandled=false, pendingBatch=[], bombLevel=false;
 
 async function scanImage(source,request,autoplay,levelLimit=0,singleTap=false, usePlanning=false) {
     if (request!==session) {
@@ -15,8 +15,6 @@ async function scanImage(source,request,autoplay,levelLimit=0,singleTap=false, u
         levelsCleared=0;
         completionHandled=false;
         bombLevel=false;
-        lastPan=null;
-        panAttempts=0;
         completionFrames=0;
         moving=[];
         rejected=[];
@@ -41,8 +39,6 @@ async function scanImage(source,request,autoplay,levelLimit=0,singleTap=false, u
             if (autoplay && (played || levelLimit>0) && !completionHandled && ++completionFrames>=2) {
                 completionHandled=true;
                 bombLevel=false;
-                lastPan=null;
-                panAttempts=0;
                 if (played) levelsCleared++;
                 played=false;
                 moving=[];
@@ -100,27 +96,12 @@ async function scanImage(source,request,autoplay,levelLimit=0,singleTap=false, u
                 return {points:[grid.point],kind:'grid'};
             }
         }
-        if (!action && usePlanning && autoplay) {
-            const edges=board.clipped ??= clippedSides(board);
-            const directions=[['left',.34,0],['right',-.34,0],['up',0,.27],['down',0,-.27]];
-            const possible=directions.filter(([side])=>edges[side]);
-            const choice=possible.find(([side])=>side===lastPan) ?? possible[0];
-            if (choice && panAttempts<8) {
-                panAttempts++;
-                lastPan=choice[0];
-                moving=[];
-                rejected=[];
-                rulerRequested=false;
-                return {kind:'pan',x:choice[1],y:choice[2]};
-            }
-        }
         if (!action && options.reason) return {wait:true,bombPlanBlocked:true,reason:options.reason};
-        if (!action) return {wait:true,reason:rejected.length
+        if (!action) return {wait:true,stalled:true,reason:rejected.length
             ? 'Skipped an arrow that stayed in place. Waiting for another clear exit.'
             : 'No verified arrow exit. Show the whole board and turn on the ruler.'};
         if (autoplay) {
             played=true;
-            panAttempts=0;
             rulerRequested=false;
             if (levelLimit>0 && !singleTap && !bombLevel && !grid) {
                 const batch=[action];

@@ -47,6 +47,8 @@ public class OverlayService extends AccessibilityService {
     private static final int MAX_BATCH_TAPS = 5;
     private static final long LEVEL_SETTLE_MS = 3000L;
     private static final long LEVEL_PINCH_DURATION_MS = 350L;
+    private static final long ARROW_TAP_DURATION_MS = 35L;
+    private static final long POST_TAP_SCAN_DELAY_MS = 200L;
     private static final String SOLVER_URL = "file:///android_asset/solver.html";
     private static final String TAG = "ArrowGameSolver";
     private LinearLayout bar;
@@ -1029,7 +1031,7 @@ public class OverlayService extends AccessibilityService {
                 }
                 Path path = new Path();
                 path.moveTo(x, y);
-                batch.addStroke(new GestureDescription.StrokeDescription(path, 0L, 55L));
+                batch.addStroke(new GestureDescription.StrokeDescription(path, 0L, ARROW_TAP_DURATION_MS));
             }
             dispatchMove(request, batch.build(), kind, points, -1);
             return;
@@ -1046,7 +1048,8 @@ public class OverlayService extends AccessibilityService {
         }
         Path path = new Path();
         path.moveTo(x, y);
-        GestureDescription gesture = new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(path, 0L, 55L)).build();
+        GestureDescription gesture = new GestureDescription.Builder()
+                .addStroke(new GestureDescription.StrokeDescription(path, 0L, ARROW_TAP_DURATION_MS)).build();
         dispatchMove(request, gesture, kind, points, index);
     }
 
@@ -1110,13 +1113,13 @@ public class OverlayService extends AccessibilityService {
                         OverlayService.this.web.evaluateJavascript(
                                 "confirmBatchTap(" + this.val$request + "," + batchIndex + ")", null);
                     }
-                    OverlayService.this.queueCapture(this.val$request, 450L);
+                    OverlayService.this.queueCapture(this.val$request, POST_TAP_SCAN_DELAY_MS);
                     return;
                 }
                 final int next = this.val$index + 1;
                 if (this.val$points == null || next >= this.val$points.length) {
                     long delay = "ruler".equals(this.val$kind) ? 0L
-                            : "grid".equals(this.val$kind) ? 800L : 450L;
+                            : "grid".equals(this.val$kind) ? 800L : POST_TAP_SCAN_DELAY_MS;
                     OverlayService.this.queueCapture(this.val$request, delay);
                     return;
                 }

@@ -57,6 +57,7 @@ public class OverlayService extends AccessibilityService {
     private Geometry geometry;
     private boolean gestureInFlight;
     private boolean levelZoomInProgress;
+    private boolean awaitingLevelOpen;
     private long lastCaptureStarted;
     private long levelSettleUntil;
     private long lastProgressAt;
@@ -423,6 +424,7 @@ public class OverlayService extends AccessibilityService {
         this.performDrag = false;
         this.gestureInFlight = false;
         this.levelZoomInProgress = false;
+        this.awaitingLevelOpen = false;
         this.levelSettleUntil = 0L;
         this.levelPinchesRemaining = 0;
         this.stallPanStep = 0;
@@ -483,15 +485,13 @@ public class OverlayService extends AccessibilityService {
         this.recoveredClears = 0;
         this.bombLevel = false;
         this.bombPlanNotice = "";
-        this.levelSettleUntil = moveCollector ? SystemClock.uptimeMillis() + LEVEL_SETTLE_MS : 0L;
-        this.lastProgressAt = this.levelSettleUntil;
+        this.levelSettleUntil = 0L;
+        this.awaitingLevelOpen = moveCollector;
+        this.lastProgressAt = SystemClock.uptimeMillis();
         this.levelPinchesRemaining = moveCollector ? 2 : 0;
         this.stallPanStep = 0;
         updateControls();
         this.progressDeadline = SystemClock.uptimeMillis() + 30000;
-        if (moveCollector) {
-            pinchInDuringSettle(this.ticket);
-        }
         queueCapture(this.ticket, 0L);
     }
 
@@ -751,7 +751,7 @@ public class OverlayService extends AccessibilityService {
             this.resultWindowId = capturedWindow;
             this.bar.setVisibility(0);
             Log.d(TAG, "Screenshot ready for recognition.");
-            this.web.evaluateJavascript("runCapture(" + JSONObject.quote(image) + "," + request + "," + this.performDrag + "," + (this.levelLimit - this.recoveredClears) + "," + (this.singleTapsOnly || this.bombLevel) + ")", null);
+            this.web.evaluateJavascript("runCapture(" + JSONObject.quote(image) + "," + request + "," + this.performDrag + "," + (this.levelLimit - this.recoveredClears) + "," + (this.singleTapsOnly || this.bombLevel) + "," + this.awaitingLevelOpen + ")", null);
         }
     }
 
@@ -875,6 +875,14 @@ public class OverlayService extends AccessibilityService {
                 this.bombLevel |= result.optBoolean("bombLevel");
                 if (result.has("error")) {
                     fail(request, result.getString("error"));
+                    return;
+                }
+                if (this.performDrag && this.awaitingLevelOpen && result.optBoolean("levelOpened")) {
+                    this.awaitingLevelOpen = false;
+                    this.levelSettleUntil = SystemClock.uptimeMillis() + LEVEL_SETTLE_MS;
+                    this.lastProgressAt = this.levelSettleUntil;
+                    this.progressDeadline = SystemClock.uptimeMillis() + 30000L;
+                    pinchInDuringSettle(request);
                     return;
                 }
                 if (result.optBoolean("wait")) {
@@ -1056,12 +1064,12 @@ public class OverlayService extends AccessibilityService {
                     return;
                 }
                 if ("next".equals(this.val$kind)) {
+                    OverlayService.this.awaitingLevelOpen = true;
                     OverlayService.this.levelPinchesRemaining = 2;
                     OverlayService.this.stallPanStep = 0;
                     OverlayService.this.bombLevel = false;
-                    OverlayService.this.levelSettleUntil = SystemClock.uptimeMillis() + LEVEL_SETTLE_MS;
-                    OverlayService.this.lastProgressAt = OverlayService.this.levelSettleUntil;
-                    OverlayService.this.pinchInDuringSettle(this.val$request);
+                    OverlayService.this.levelSettleUntil = 0L;
+                    OverlayService.this.lastProgressAt = SystemClock.uptimeMillis();
                 }
                 if ("stall-pan".equals(this.val$kind)) {
                     OverlayService.this.stallPanStep = (OverlayService.this.stallPanStep + 1) % 3;

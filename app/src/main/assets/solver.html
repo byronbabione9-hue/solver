@@ -9,7 +9,7 @@ let session=-1, completionFrames=0, moving=[], rejected=[], played=false, rulerR
 
 let levelsCleared=0, completionHandled=false, pendingBatch=[], bombLevel=false;
 
-async function scanImage(source,request,autoplay,levelLimit=0,singleTap=false, usePlanning=false) {
+async function scanImage(source,request,autoplay,levelLimit=0,singleTap=false,usePlanning=false,awaitingLevelOpen=false) {
     if (request!==session) {
         session=request;
         levelsCleared=0;
@@ -62,6 +62,7 @@ async function scanImage(source,request,autoplay,levelLimit=0,singleTap=false, u
         if (!colorFlowFrame && !arrows.length && !grid) {
             return {wait:true,reason:'No clear straight-arrow board detected. Keep the full board visible.'};
         }
+        if (autoplay && awaitingLevelOpen) return {levelOpened:true};
         if (grid?.active) gridRequested=true;
         moving=moving.filter(move=>{
             if (!move.departed) {
@@ -128,8 +129,8 @@ function confirmBatchTap(request,index) {
     pendingBatch[index]=null;
 }
 
-function runCapture(source,request,autoplay,levelLimit,singleTap) {
-    scanImage(source,request,autoplay,levelLimit,singleTap,true).then(result=>
+function runCapture(source,request,autoplay,levelLimit,singleTap,awaitingLevelOpen) {
+    scanImage(source,request,autoplay,levelLimit,singleTap,true,awaitingLevelOpen).then(result=>
         NativeResult.finish(request,JSON.stringify({...result,bombLevel})));
 }
 </script>

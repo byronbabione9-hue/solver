@@ -234,13 +234,6 @@ function clearExit(board,piece,head,blockers=null,allowPartial=false) {
         if (!allowPartial || edges[exit] || Object.values(clippedSides(board,[piece])).some(Boolean)) return false;
     }
 
-    let tip=0;
-    for (let step=0;step<=Math.ceil(span*1.22);step++) {
-        const px=x+step*dx,py=y+step*dy;
-        if (grid[py*width+px]===piece.id) tip=step;
-        else if (step>1) break;
-    }
-    if (tip>=Math.ceil(span*1.22)) return false;
     // Guide-confirmed exits follow the lane center and can pass the edge of an adjacent arrowhead.
     const radius=head.guide ? Math.ceil(span*.33) : Math.ceil(span*.50)+1;
     for (let steps=0;steps<Math.max(width,bottom-top);steps++) {
@@ -250,8 +243,7 @@ function clearExit(board,piece,head,blockers=null,allowPartial=false) {
             const sx=px+shift*dy,sy=py-shift*dx;
             if (sx<0 || sx>=width || sy<top || sy>=bottom) continue;
             const id=grid[sy*width+sx];
-            if (!id || (board.arrowIds && !board.arrowIds.has(id)) ||
-                (id===piece.id && steps<=tip+2)) continue;
+            if (!id || id===piece.id || (board.arrowIds && !board.arrowIds.has(id))) continue;
             if (!blockers) return false;
             blockers.add(id);
         }
@@ -660,27 +652,34 @@ function nextLevelButton(data,width,height) {
         const i=(y*width+x)*4;
         return data[i+2]>=200 && data[i+2]-data[i]>=110 && data[i+1]-data[i]>=30 && data[i]<=120;
     };
-    const middle=Math.floor(width/2), side=Math.round(width*.25);
-    let first=-1,last=-1,solid=0;
-    for (let y=Math.round(height*.66);y<height*.90;y++) {
-        // The white label interrupts the middle rows, so follow the left side.
-        if (!blue(side,y) || !blue(width-side,y)) {
-            if (last>=0 && y-last>2) {
-                if (last-first>=height*.04) break;
-                first=-1; solid=0;
-            }
-            continue;
+    const middle=Math.floor(width/2);
+    let first=-1,last=-1,rows=0,best=null;
+    const save=()=>{
+        if (first>=0 && last-first>=height*.025 && last-first<=height*.12 &&
+            rows>=height*.01 && (!best || rows>best.rows)) {
+            best={first,last,rows};
         }
-        if (first<0) first=y;
-        last=y;
-        let left=middle,right=middle;
-        while (left>0 && blue(left-1,y)) left--;
-        while (right<width-1 && blue(right+1,y)) right++;
-        if (blue(middle,y) && right-left>width*.45 && right-left<width*.75) solid++;
+        first=-1; last=-1; rows=0;
+    };
+    for (let y=Math.round(height*.66);y<height*.90;y++) {
+        let left=width,right=-1,count=0;
+        for (let x=Math.round(width*.12);x<width*.88;x++) {
+            if (!blue(x,y)) continue;
+            left=Math.min(left,x);
+            right=Math.max(right,x);
+            count++;
+        }
+        const span=right-left;
+        const matches=span>width*.30 && span<width*.75 &&
+            Math.abs((left+right)/2-middle)<width*.06 && count>width*.08;
+        if (matches) {
+            if (first<0) first=y;
+            last=y;
+            rows++;
+        } else if (last>=0 && y-last>2) save();
     }
-    const tall=last-first;
-    if (tall<height*.04 || tall>height*.09 || solid<height*.01) return null;
-    return [.5,(first+last)/2/height];
+    save();
+    return best ? [.5,(best.first+best.last)/2/height] : null;
 }
 
 function completionButton(data,width,height) {

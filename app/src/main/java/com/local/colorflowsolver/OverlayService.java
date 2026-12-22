@@ -44,6 +44,7 @@ import org.json.JSONObject;
 /* loaded from: classes2.dex */
 public class OverlayService extends AccessibilityService {
     private static final int MAX_IMAGE_EDGE = 1600;
+    private static final int MAX_BATCH_TAPS = 5;
     private static final long LEVEL_SETTLE_MS = 3000L;
     private static final long LEVEL_PINCH_DURATION_MS = 350L;
     private static final String SOLVER_URL = "file:///android_asset/solver.html";
@@ -914,7 +915,7 @@ public class OverlayService extends AccessibilityService {
                     updateControls();
                 }
                 JSONArray points = result.getJSONArray("points");
-                int maximumPoints = (this.performDrag && "batch".equals(kind)) ? Integer.MAX_VALUE : 1;
+                int maximumPoints = (this.performDrag && "batch".equals(kind)) ? MAX_BATCH_TAPS : 1;
                 if (points.length() < 1 || points.length() > maximumPoints) {
                     throw new IllegalArgumentException();
                 }
@@ -1013,6 +1014,26 @@ public class OverlayService extends AccessibilityService {
 
     /* JADX INFO: Access modifiers changed from: private */
     public void tapArrow(int request, float[][] points, int index, String kind) {
+        if ("batch".equals(kind)) {
+            int[] origin = new int[2];
+            this.bar.getLocationOnScreen(origin);
+            RectF controls = new RectF(origin[0] - 2, origin[1] - 2,
+                    origin[0] + this.bar.getWidth() + 2, origin[1] + this.bar.getHeight() + 2);
+            GestureDescription.Builder batch = new GestureDescription.Builder();
+            for (float[] point : points) {
+                float x = point[0] * this.geometry.width();
+                float y = point[1] * this.geometry.height();
+                if (controls.contains(x, y)) {
+                    fail(request, "Controls overlap the arrow.");
+                    return;
+                }
+                Path path = new Path();
+                path.moveTo(x, y);
+                batch.addStroke(new GestureDescription.StrokeDescription(path, 0L, 55L));
+            }
+            dispatchMove(request, batch.build(), kind, points, -1);
+            return;
+        }
         float[] point = points[index];
         int[] origin = new int[2];
         this.bar.getLocationOnScreen(origin);
@@ -1085,7 +1106,12 @@ public class OverlayService extends AccessibilityService {
                 }
                 OverlayService.this.progressDeadline = SystemClock.uptimeMillis() + 23000;
                 if ("batch".equals(this.val$kind)) {
-                    OverlayService.this.web.evaluateJavascript("confirmBatchTap(" + this.val$request + "," + this.val$index + ")", null);
+                    for (int batchIndex = 0; batchIndex < this.val$points.length; batchIndex++) {
+                        OverlayService.this.web.evaluateJavascript(
+                                "confirmBatchTap(" + this.val$request + "," + batchIndex + ")", null);
+                    }
+                    OverlayService.this.queueCapture(this.val$request, 450L);
+                    return;
                 }
                 final int next = this.val$index + 1;
                 if (this.val$points == null || next >= this.val$points.length) {

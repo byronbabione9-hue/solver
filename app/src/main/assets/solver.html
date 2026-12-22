@@ -6,6 +6,7 @@
 <script src="engine.js"></script>
 <script>
 let session=-1, completionFrames=0, moving=[], rejected=[], played=false, rulerRequested=false, gridRequested=false;
+const MAX_BATCH_TAPS=5;
 
 let levelsCleared=0, completionHandled=false, pendingBatch=[], bombLevel=false;
 
@@ -107,6 +108,7 @@ async function scanImage(source,request,autoplay,levelLimit=0,singleTap=false,us
             if (levelLimit>0 && !singleTap && !bombLevel && !grid) {
                 const batch=[action];
                 for (const candidate of candidates) {
+                    if (batch.length>=MAX_BATCH_TAPS) break;
                     if (batch.every(move=>independentExit(move,candidate))) {
                         batch.push(candidate);
                     }

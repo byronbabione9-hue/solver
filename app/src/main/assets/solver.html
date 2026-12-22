@@ -57,15 +57,16 @@ async function scanImage(source,request,autoplay,levelLimit=0,needsZoom=false,si
         completionFrames=0;
         completionHandled=false;
         const board=scanBoard(pixels,canvas.width,canvas.height);
-        const markers=bombMarkers(board);
+        const grid=autoplay ? gridControl(pixels,canvas.width,canvas.height) : null;
+        const markers=grid ? [] : bombMarkers(board);
         const arrows=arrowCandidates(board,markers);
         const colorFlowFrame=isGameplay(pixels,canvas.width,canvas.height);
-        const grid=autoplay ? gridControl(pixels,canvas.width,canvas.height) : null;
         // Keep the known Color Flow screen check, but allow other games when
         // the screenshot contains an arrow or the recognizable grid control.
         if (!colorFlowFrame && !arrows.length && !grid) {
             return {wait:true,reason:'No clear straight-arrow board detected. Keep the full board visible.'};
         }
+        if (grid?.active) gridRequested=true;
         if (needsZoom) return {kind:'zoom'};
         moving=moving.filter(move=>{
             if (!move.departed) {
@@ -97,7 +98,7 @@ async function scanImage(source,request,autoplay,levelLimit=0,needsZoom=false,si
         if (!action && autoplay && !gridRequested) {
             if (grid) {
                 gridRequested=true;
-                return {points:[grid],kind:'grid'};
+                return {points:[grid.point],kind:'grid'};
             }
         }
         if (!action && usePlanning && autoplay) {
@@ -122,7 +123,7 @@ async function scanImage(source,request,autoplay,levelLimit=0,needsZoom=false,si
             played=true;
             panAttempts=0;
             rulerRequested=false;
-            if (levelLimit>0 && !singleTap && !bombLevel) {
+            if (levelLimit>0 && !singleTap && !bombLevel && !grid) {
                 const batch=[action];
                 for (const candidate of candidates) {
                     if (batch.every(move=>independentExit(move,candidate))) {

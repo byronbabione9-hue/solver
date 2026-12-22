@@ -42,9 +42,10 @@ function scanBoard(data,width,height) {
         const dr=Math.abs(r-background.colors[tileIndex]);
         const dg=Math.abs(g-background.colors[tileIndex+1]);
         const db=Math.abs(b-background.colors[tileIndex+2]);
+        const paleGridLine=r>180 && g>180 && b>200 && b-r<40 && r-g<40;
         // Compare colour distance rather than hue. This covers light, dark,
         // warm, and cool arrow palettes while rejecting compression noise.
-        if (dr+dg+db>=42 && Math.max(dr,dg,db)>=20) mask[pixel]=1;
+        if (!paleGridLine && dr+dg+db>=42 && Math.max(dr,dg,db)>=20) mask[pixel]=1;
     }
     const pieces=[];
     for (let y=top;y<bottom;y++) for (let x=0;x<width;x++) {
@@ -769,7 +770,27 @@ function gridControl(data,width,height) {
         hits.slice(index+1).some(([other])=>other-position>=minimum));
     if (ink<(right-left)*(bottom-top)*.12 ||
         !separated(rowHits,height*.007) || !separated(columnHits,width*.025)) return null;
-    return [.911,.892];
+    const lavender=(x,y)=>{
+        const i=(y*width+x)*4;
+        return data[i]>185 && data[i+1]>180 && data[i+2]>205 &&
+            data[i+2]-data[i]>6 && data[i+2]-data[i+1]>6;
+    };
+    const lineColumns=[];
+    for (let x=Math.round(width*.05);x<width*.95;x++) {
+        let count=0;
+        for (let y=Math.round(height*.14);y<height*.90;y+=3) if (lavender(x,y)) count++;
+        if (count>height*.10) lineColumns.push(x);
+    }
+    const distinctLines=(positions,spacing)=>{
+        let lines=0,last=-Infinity;
+        for (const position of positions) if (position-last>=spacing) {
+            lines++;
+            last=position;
+        }
+        return lines;
+    };
+    const active=distinctLines(lineColumns,width*.02)>=3;
+    return {point:[.911,.892],active};
 }
 
 function isGameplay(data,width,height) {

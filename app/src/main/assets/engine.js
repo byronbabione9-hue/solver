@@ -649,6 +649,36 @@ const completionTitle = [
     "0000000000000000000000000000000000000000000000000000000011000000000000000000000000000000",
 ];
 
+// Easy Go Arrow's "Next Level" pill: a wide, solid blue button, centred low
+// on the win screen.
+function nextLevelButton(data,width,height) {
+    const blue=(x,y)=>{
+        const i=(y*width+x)*4;
+        return data[i+2]>=200 && data[i+2]-data[i]>=110 && data[i+1]-data[i]>=30 && data[i]<=120;
+    };
+    const middle=Math.floor(width/2), side=Math.round(width*.25);
+    let first=-1,last=-1,solid=0;
+    for (let y=Math.round(height*.66);y<height*.90;y++) {
+        // The white label interrupts the middle rows, so follow the left side.
+        if (!blue(side,y) || !blue(width-side,y)) {
+            if (last>=0 && y-last>2) {
+                if (last-first>=height*.04) break;
+                first=-1; solid=0;
+            }
+            continue;
+        }
+        if (first<0) first=y;
+        last=y;
+        let left=middle,right=middle;
+        while (left>0 && blue(left-1,y)) left--;
+        while (right<width-1 && blue(right+1,y)) right++;
+        if (blue(middle,y) && right-left>width*.45 && right-left<width*.75) solid++;
+    }
+    const tall=last-first;
+    if (tall<height*.04 || tall>height*.09 || solid<height*.01) return null;
+    return [.5,(first+last)/2/height];
+}
+
 function completionButton(data,width,height) {
     const rgb=(x,y)=>{
         const i=(Math.round(y*height)*width+Math.round(x*width))*4;
@@ -657,7 +687,7 @@ function completionButton(data,width,height) {
     const green=([r,g,b])=>g>93 && g>r+42 && g>b+28;
     const blue=([r,g,b])=>b>115 && b>r+54 && g>r+45;
     if (![.53,.88].every(x=>green(rgb(x,.392))) ||
-        ![.12,.46].every(x=>blue(rgb(x,.392)))) return null;
+        ![.12,.46].every(x=>blue(rgb(x,.392)))) return nextLevelButton(data,width,height);
     let hit=0,total=0;
     for (let row=0;row<12;row++) for(let col=0;col<88;col++) {
         const [r,g,b]=rgb((119+col*4)/584,(116+row*3.5)/1280);
@@ -666,7 +696,7 @@ function completionButton(data,width,height) {
         if (white || expected) total++;
         if (white && expected) hit++;
     }
-    return hit/total>=.62 ? [.707,.400] : null;
+    return hit/total>=.62 ? [.707,.400] : nextLevelButton(data,width,height);
 }
 
 const rulerIcon=[

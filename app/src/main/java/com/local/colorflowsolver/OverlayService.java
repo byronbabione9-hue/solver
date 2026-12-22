@@ -72,7 +72,7 @@ public class OverlayService extends AccessibilityService {
     private int zoomsRemaining;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private int levelLimit = 1;
+    private int levelLimit = 999;
     private String bombPlanNotice = "";
     private int windowId = -1;
     private String windowPackage = "";

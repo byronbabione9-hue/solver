@@ -484,7 +484,7 @@ public class OverlayService extends AccessibilityService {
         updateControls();
         this.progressDeadline = SystemClock.uptimeMillis() + 30000;
         if (moveCollector) {
-            zoomIntoLevel(this.ticket);
+            zoomOutDuringSettle(this.ticket);
         }
         queueCapture(this.ticket, 0L);
     }
@@ -1005,7 +1005,7 @@ public class OverlayService extends AccessibilityService {
         dispatchMove(request, pinch.build(), "zoom", null, -1);
     }
 
-    private void zoomIntoLevel(int request) {
+    private void zoomOutDuringSettle(int request) {
         if (!isCurrent(request) || !this.performDrag || this.levelZoomInProgress) {
             return;
         }
@@ -1020,8 +1020,8 @@ public class OverlayService extends AccessibilityService {
         float centerX = this.geometry.width() * 0.5f;
         float centerY = this.geometry.height() * 0.53f;
         float spread = Math.min(this.geometry.width(), this.geometry.height());
-        float start = spread * 0.08f;
-        float end = spread * 0.18f;
+        float start = spread * 0.18f;
+        float end = spread * 0.08f;
         GestureDescription.Builder pinch = new GestureDescription.Builder();
         for (int direction : new int[]{-1, 1}) {
             Path finger = new Path();
@@ -1079,7 +1079,7 @@ public class OverlayService extends AccessibilityService {
                         OverlayService.this.main.postDelayed(new Runnable() {
                             @Override
                             public void run() {
-                                OverlayService.this.zoomIntoLevel(AnonymousClass4.this.val$request);
+                                OverlayService.this.zoomOutDuringSettle(AnonymousClass4.this.val$request);
                             }
                         }, 80L);
                     } else {
@@ -1091,7 +1091,7 @@ public class OverlayService extends AccessibilityService {
                     OverlayService.this.zoomsRemaining = 0;
                     OverlayService.this.bombLevel = false;
                     OverlayService.this.levelSettleUntil = SystemClock.uptimeMillis() + LEVEL_SETTLE_MS;
-                    OverlayService.this.zoomIntoLevel(this.val$request);
+                    OverlayService.this.zoomOutDuringSettle(this.val$request);
                 }
                 if ("zoom".equals(this.val$kind)) {
                     OverlayService overlayService = OverlayService.this;

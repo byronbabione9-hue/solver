@@ -195,7 +195,7 @@ function arrowHead(board,piece,badge=null) {
                 sample(-.62)>=stem*.72 && sample(-.62)<=stem*1.38;
             const stemCovered=badge && ahead<=badge[4]*.58+base.span*.62;
             if ((!stemFits && !stemCovered) || middle<base.span*.24 ||
-                middle>base.span*.79 || tip>middle || end!==0) continue;
+                middle>base.span*.95 || tip>middle || end!==0) continue;
             const guide=hasRulerLine(board,x,y,dx,dy,base.span);
             const score=(stemFits ? base.span/stem : 1.7) - base.offset*.08 - Math.abs(middle/base.span-.55) + (guide ? .55 : 0);
             const head={x,y,dx,dy,span:base.span,guide,score};
@@ -250,7 +250,8 @@ function clearExit(board,piece,head,blockers=null,allowPartial=false) {
             const sx=px+shift*dy,sy=py-shift*dx;
             if (sx<0 || sx>=width || sy<top || sy>=bottom) continue;
             const id=grid[sy*width+sx];
-            if (!id || (id===piece.id && steps<=tip+2)) continue;
+            if (!id || (board.arrowIds && !board.arrowIds.has(id)) ||
+                (id===piece.id && steps<=tip+2)) continue;
             if (!blockers) return false;
             blockers.add(id);
         }
@@ -265,9 +266,11 @@ function substantialPieces(board) {
 
 function arrowCandidates(board,markers=[]) {
     const badgesByPiece=new Map(markers.filter(marker=>marker[3]).map(marker=>[marker[3],marker]));
-    return substantialPieces(board).map(piece=>({
+    const candidates=substantialPieces(board).map(piece=>({
         piece,head:arrowHead(board,piece,badgesByPiece.get(piece.id) ?? null)
     })).filter(candidate=>candidate.head);
+    board.arrowIds=new Set(candidates.map(candidate=>candidate.piece.id));
+    return candidates;
 }
 
 function exitCorridor(board,head) {

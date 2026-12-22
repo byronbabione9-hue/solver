@@ -45,7 +45,7 @@ import org.json.JSONObject;
 public class OverlayService extends AccessibilityService {
     private static final int MAX_IMAGE_EDGE = 1600;
     private static final int MAX_BATCH_TAPS = 5;
-    private static final long LEVEL_SETTLE_MS = 3000L;
+    private static final long LEVEL_OPEN_DELAY_MS = 4000L;
     private static final long LEVEL_PINCH_DURATION_MS = 350L;
     private static final long ARROW_TAP_DURATION_MS = 35L;
     private static final long BATCH_TAP_INTERVAL_MS = 45L;
@@ -883,10 +883,16 @@ public class OverlayService extends AccessibilityService {
                 }
                 if (this.performDrag && this.awaitingLevelOpen && result.optBoolean("levelOpened")) {
                     this.awaitingLevelOpen = false;
-                    this.levelSettleUntil = SystemClock.uptimeMillis() + LEVEL_SETTLE_MS;
+                    this.levelSettleUntil = SystemClock.uptimeMillis() + LEVEL_OPEN_DELAY_MS
+                            + LEVEL_PINCH_DURATION_MS * 2 + 580L;
                     this.lastProgressAt = this.levelSettleUntil;
                     this.progressDeadline = SystemClock.uptimeMillis() + 30000L;
-                    pinchInDuringSettle(request);
+                    this.main.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            pinchInDuringSettle(request);
+                        }
+                    }, LEVEL_OPEN_DELAY_MS);
                     return;
                 }
                 if (result.optBoolean("wait")) {

@@ -45,6 +45,7 @@ import org.json.JSONObject;
 public class OverlayService extends AccessibilityService {
     private static final int MAX_IMAGE_EDGE = 1600;
     private static final long LEVEL_SETTLE_MS = 3000L;
+    private static final long LEVEL_PINCH_DURATION_MS = 350L;
     private static final String SOLVER_URL = "file:///android_asset/solver.html";
     private static final String TAG = "ArrowGameSolver";
     private LinearLayout bar;
@@ -55,6 +56,7 @@ public class OverlayService extends AccessibilityService {
     private Button drag;
     private Geometry geometry;
     private boolean gestureInFlight;
+    private boolean levelZoomInProgress;
     private long lastCaptureStarted;
     private long levelSettleUntil;
     private AlertDialog levelPicker;
@@ -418,6 +420,7 @@ public class OverlayService extends AccessibilityService {
         this.busy = false;
         this.performDrag = false;
         this.gestureInFlight = false;
+        this.levelZoomInProgress = false;
         this.levelSettleUntil = 0L;
         this.geometry = null;
         this.main.removeCallbacks(this.timeout);
@@ -480,6 +483,9 @@ public class OverlayService extends AccessibilityService {
         this.levelSettleUntil = moveCollector ? SystemClock.uptimeMillis() + LEVEL_SETTLE_MS : 0L;
         updateControls();
         this.progressDeadline = SystemClock.uptimeMillis() + 30000;
+        if (moveCollector) {
+            zoomIntoLevel(this.ticket);
+        }
         queueCapture(this.ticket, 0L);
     }
 
@@ -523,6 +529,10 @@ public class OverlayService extends AccessibilityService {
     /* renamed from: takeCapture, reason: merged with bridge method [inline-methods] */
     public void lambda$queueCapture$7(int request, Geometry expected) {
         if (isCurrent(request)) {
+            if (this.performDrag && this.levelZoomInProgress) {
+                queueCapture(request, 100L);
+                return;
+            }
             long settleDelay = this.levelSettleUntil - SystemClock.uptimeMillis();
             if (this.performDrag && settleDelay > 0L) {
                 queueCapture(request, settleDelay);
@@ -771,6 +781,7 @@ public class OverlayService extends AccessibilityService {
         this.recoveredClears = this.levelsCleared;
         this.zoomsRemaining = 0;
         this.gestureInFlight = false;
+        this.levelZoomInProgress = false;
         this.bar.setVisibility(0);
         this.main.removeCallbacks(this.timeout);
         resumeWhenReady(request);
@@ -994,6 +1005,37 @@ public class OverlayService extends AccessibilityService {
         dispatchMove(request, pinch.build(), "zoom", null, -1);
     }
 
+    private void zoomIntoLevel(int request) {
+        if (!isCurrent(request) || !this.performDrag || this.levelZoomInProgress) {
+            return;
+        }
+        long remaining = this.levelSettleUntil - SystemClock.uptimeMillis();
+        if (remaining <= LEVEL_PINCH_DURATION_MS + 150L) {
+            queueCapture(request, Math.max(0L, remaining));
+            return;
+        }
+        if (waitForGameWindow(request)) {
+            return;
+        }
+        float centerX = this.geometry.width() * 0.5f;
+        float centerY = this.geometry.height() * 0.53f;
+        float spread = Math.min(this.geometry.width(), this.geometry.height());
+        float start = spread * 0.08f;
+        float end = spread * 0.18f;
+        GestureDescription.Builder pinch = new GestureDescription.Builder();
+        for (int direction : new int[]{-1, 1}) {
+            Path finger = new Path();
+            finger.moveTo(centerX + direction * start, centerY);
+            finger.lineTo(centerX + direction * end, centerY);
+            pinch.addStroke(new GestureDescription.StrokeDescription(finger, 0L, LEVEL_PINCH_DURATION_MS));
+        }
+        this.levelZoomInProgress = true;
+        if (!dispatchGesture(pinch.build(), new AnonymousClass4(request, "level-zoom", -1, null), this.main)) {
+            this.levelZoomInProgress = false;
+            queueCapture(request, Math.max(0L, this.levelSettleUntil - SystemClock.uptimeMillis()));
+        }
+    }
+
     /* JADX INFO: Access modifiers changed from: private */
     public void tapArrow(int request, float[][] points, int index, String kind) {
         float[] point = points[index];
@@ -1030,10 +1072,26 @@ public class OverlayService extends AccessibilityService {
         public void onCompleted(GestureDescription gesture) {
             if (OverlayService.this.isCurrent(this.val$request)) {
                 OverlayService.this.gestureInFlight = false;
+                if ("level-zoom".equals(this.val$kind)) {
+                    OverlayService.this.levelZoomInProgress = false;
+                    long remaining = OverlayService.this.levelSettleUntil - SystemClock.uptimeMillis();
+                    if (remaining > LEVEL_PINCH_DURATION_MS + 150L) {
+                        OverlayService.this.main.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                OverlayService.this.zoomIntoLevel(AnonymousClass4.this.val$request);
+                            }
+                        }, 80L);
+                    } else {
+                        OverlayService.this.queueCapture(this.val$request, Math.max(0L, remaining));
+                    }
+                    return;
+                }
                 if ("next".equals(this.val$kind)) {
                     OverlayService.this.zoomsRemaining = 0;
                     OverlayService.this.bombLevel = false;
                     OverlayService.this.levelSettleUntil = SystemClock.uptimeMillis() + LEVEL_SETTLE_MS;
+                    OverlayService.this.zoomIntoLevel(this.val$request);
                 }
                 if ("zoom".equals(this.val$kind)) {
                     OverlayService overlayService = OverlayService.this;
@@ -1103,6 +1161,12 @@ public class OverlayService extends AccessibilityService {
         @Override // android.accessibilityservice.AccessibilityService.GestureResultCallback
         public void onCancelled(GestureDescription gesture) {
             if (OverlayService.this.isCurrent(this.val$request)) {
+                if ("level-zoom".equals(this.val$kind)) {
+                    OverlayService.this.levelZoomInProgress = false;
+                    OverlayService.this.queueCapture(this.val$request,
+                            Math.max(0L, OverlayService.this.levelSettleUntil - SystemClock.uptimeMillis()));
+                    return;
+                }
                 OverlayService.this.queueCapture(this.val$request, 250L);
             }
         }

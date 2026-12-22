@@ -73,7 +73,6 @@ public class OverlayService extends AccessibilityService {
     private int ticket;
     private WebView web;
     private WindowManager windows;
-    private int zoomsRemaining;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private int levelLimit = 999;
@@ -479,12 +478,11 @@ public class OverlayService extends AccessibilityService {
         this.recoveredClears = 0;
         this.bombLevel = false;
         this.bombPlanNotice = "";
-        this.zoomsRemaining = 0;
         this.levelSettleUntil = moveCollector ? SystemClock.uptimeMillis() + LEVEL_SETTLE_MS : 0L;
         updateControls();
         this.progressDeadline = SystemClock.uptimeMillis() + 30000;
         if (moveCollector) {
-            zoomOutDuringSettle(this.ticket);
+            pinchInDuringSettle(this.ticket);
         }
         queueCapture(this.ticket, 0L);
     }
@@ -735,7 +733,7 @@ public class OverlayService extends AccessibilityService {
             this.resultWindowId = capturedWindow;
             this.bar.setVisibility(0);
             Log.d(TAG, "Screenshot ready for recognition.");
-            this.web.evaluateJavascript("runCapture(" + JSONObject.quote(image) + "," + request + "," + this.performDrag + "," + (this.levelLimit - this.recoveredClears) + "," + (this.zoomsRemaining > 0) + "," + (this.singleTapsOnly || this.bombLevel) + ")", null);
+            this.web.evaluateJavascript("runCapture(" + JSONObject.quote(image) + "," + request + "," + this.performDrag + "," + (this.levelLimit - this.recoveredClears) + "," + (this.singleTapsOnly || this.bombLevel) + ")", null);
         }
     }
 
@@ -779,7 +777,6 @@ public class OverlayService extends AccessibilityService {
         int request = this.ticket + 1;
         this.ticket = request;
         this.recoveredClears = this.levelsCleared;
-        this.zoomsRemaining = 0;
         this.gestureInFlight = false;
         this.levelZoomInProgress = false;
         this.bar.setVisibility(0);
@@ -895,16 +892,6 @@ public class OverlayService extends AccessibilityService {
                     panBoard(request, dx, dy);
                     return;
                 }
-                if (this.performDrag && "zoom".equals(kind)) {
-                    final int boardWindow = this.windowId;
-                    this.main.postDelayed(new Runnable() { // from class: com.local.colorflowsolver.OverlayService$$ExternalSyntheticLambda4
-                        @Override // java.lang.Runnable
-                        public final void run() {
-                            OverlayService.this.lambda$applyResult$13(request, boardWindow);
-                        }
-                    }, 2000L);
-                    return;
-                }
                 if (this.performDrag && "next".equals(kind)) {
                     this.levelsCleared = this.recoveredClears + result.getInt("levelsCleared");
                     updateControls();
@@ -951,17 +938,6 @@ public class OverlayService extends AccessibilityService {
         }
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public /* synthetic */ void lambda$applyResult$13(int request, int boardWindow) {
-        if (isCurrent(request)) {
-            if (this.windowId == boardWindow) {
-                zoomOut(request);
-            } else {
-                queueCapture(request, 0L);
-            }
-        }
-    }
-
     private void panBoard(int request, float dx, float dy) {
         if (!isCurrent(request) || waitForGameWindow(request)) {
             return;
@@ -985,27 +961,7 @@ public class OverlayService extends AccessibilityService {
         dispatchMove(request, swipe.build(), "pan", null, -1);
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public void zoomOut(int request) {
-        if (!isCurrent(request) || waitForGameWindow(request)) {
-            return;
-        }
-        float x = this.geometry.width() / 2.0f;
-        float y = this.geometry.height() / 2.0f;
-        float spread = Math.min(this.geometry.width(), this.geometry.height()) * 0.45f;
-        GestureDescription.Builder pinch = new GestureDescription.Builder();
-        int[] iArr = {-1, 1};
-        for (int i = 0; i < 2; i++) {
-            int direction = iArr[i];
-            Path finger = new Path();
-            finger.moveTo((direction * spread) + x, y);
-            finger.lineTo((direction * spread * 0.045f) + x, y);
-            pinch.addStroke(new GestureDescription.StrokeDescription(finger, 0L, 500L));
-        }
-        dispatchMove(request, pinch.build(), "zoom", null, -1);
-    }
-
-    private void zoomOutDuringSettle(int request) {
+    private void pinchInDuringSettle(int request) {
         if (!isCurrent(request) || !this.performDrag || this.levelZoomInProgress) {
             return;
         }
@@ -1079,7 +1035,7 @@ public class OverlayService extends AccessibilityService {
                         OverlayService.this.main.postDelayed(new Runnable() {
                             @Override
                             public void run() {
-                                OverlayService.this.zoomOutDuringSettle(AnonymousClass4.this.val$request);
+                                OverlayService.this.pinchInDuringSettle(AnonymousClass4.this.val$request);
                             }
                         }, 80L);
                     } else {
@@ -1088,27 +1044,9 @@ public class OverlayService extends AccessibilityService {
                     return;
                 }
                 if ("next".equals(this.val$kind)) {
-                    OverlayService.this.zoomsRemaining = 0;
                     OverlayService.this.bombLevel = false;
                     OverlayService.this.levelSettleUntil = SystemClock.uptimeMillis() + LEVEL_SETTLE_MS;
-                    OverlayService.this.zoomOutDuringSettle(this.val$request);
-                }
-                if ("zoom".equals(this.val$kind)) {
-                    OverlayService overlayService = OverlayService.this;
-                    int i = overlayService.zoomsRemaining - 1;
-                    overlayService.zoomsRemaining = i;
-                    if (i > 0) {
-                        final int boardWindow = OverlayService.this.windowId;
-                        Handler handler = OverlayService.this.main;
-                        final int i2 = this.val$request;
-                        handler.postDelayed(new Runnable() { // from class: com.local.colorflowsolver.OverlayService$4$$ExternalSyntheticLambda0
-                            @Override // java.lang.Runnable
-                            public final void run() {
-                                OverlayService.AnonymousClass4.this.lambda$onCompleted$0(i2, boardWindow);
-                            }
-                        }, 180L);
-                        return;
-                    }
+                    OverlayService.this.pinchInDuringSettle(this.val$request);
                 }
                 OverlayService.this.progressDeadline = SystemClock.uptimeMillis() + 23000;
                 if ("batch".equals(this.val$kind)) {
@@ -1132,17 +1070,6 @@ public class OverlayService extends AccessibilityService {
                         OverlayService.AnonymousClass4.this.lambda$onCompleted$1(i3, boardWindow2, fArr, next, str);
                     }
                 }, 90L);
-            }
-        }
-
-        /* JADX INFO: Access modifiers changed from: private */
-        public /* synthetic */ void lambda$onCompleted$0(int request, int boardWindow) {
-            if (OverlayService.this.isCurrent(request)) {
-                if (OverlayService.this.windowId == boardWindow) {
-                    OverlayService.this.zoomOut(request);
-                } else {
-                    OverlayService.this.queueCapture(request, 0L);
-                }
             }
         }
 

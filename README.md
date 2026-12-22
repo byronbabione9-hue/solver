@@ -13,6 +13,7 @@ Open this folder in Android Studio, install Android SDK Platform 35 and JDK 17, 
 - The reader proceeds when it recognizes arrowheads, even when the app is not Color Flow. On boards with the **#** control, it ignores the pale guide grid and checks whether each arrowhead has a clear straight exit ray; the arrow body may bend.
 - Autoplay recognizes and taps Easy Go Arrow's blue **Next Level** button, then continues solving up to the configured level limit (999 by default). Set the limit with **Levels** and start autoplay with **Start**.
 - Autoplay repeatedly pinches inward during the three-second level-start pause to zoom out and reveal the board, then scans the settled level. If no clear arrow is found, it taps the game's **#** grid toggle once per level and scans again.
+- No zoom gestures run while solving a level; the only pinch gesture is inward during the level-start pause.
 - It keeps the old Color Flow completion button and ruler handling. Other games can have different level-completion screens and may need a manual tap.
 
 The arrowhead detector still expects clear visual contrast and a straight exit direction. This source does not promise compatibility with every arrow game or special board mechanic. Test each game before relying on autoplay.

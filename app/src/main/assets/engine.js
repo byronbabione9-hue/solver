@@ -645,12 +645,15 @@ const completionTitle = [
     "0000000000000000000000000000000000000000000000000000000011000000000000000000000000000000",
 ];
 
-// Easy Go Arrow's "Next Level" pill: a wide, solid blue button, centred low
-// on the win screen.
+// Recognize the wide, centered next-level button in both supported game themes.
 function nextLevelButton(data,width,height) {
-    const blue=(x,y)=>{
+    const buttonColor=(x,y)=>{
         const i=(y*width+x)*4;
-        return data[i+2]>=200 && data[i+2]-data[i]>=110 && data[i+1]-data[i]>=30 && data[i]<=120;
+        const r=data[i],g=data[i+1],b=data[i+2];
+        const blue=b>=200 && b-r>=110 && g-r>=30 && r<=120;
+        const purple=r>=75 && r<=180 && g<100 && b>=120 &&
+            b-r>=0 && r-g>50 && b-g>70;
+        return blue || purple;
     };
     const middle=Math.floor(width/2);
     let first=-1,last=-1,rows=0,best=null;
@@ -664,7 +667,7 @@ function nextLevelButton(data,width,height) {
     for (let y=Math.round(height*.66);y<height*.90;y++) {
         let left=width,right=-1,count=0;
         for (let x=Math.round(width*.12);x<width*.88;x++) {
-            if (!blue(x,y)) continue;
+            if (!buttonColor(x,y)) continue;
             left=Math.min(left,x);
             right=Math.max(right,x);
             count++;

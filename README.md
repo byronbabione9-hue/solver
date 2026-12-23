@@ -14,7 +14,7 @@ Open this folder in Android Studio, install Android SDK Platform 35 and JDK 17, 
 - Autoplay recognizes and taps Easy Go Arrow's blue **Next Level** button and the purple **Next Level** button used by Maze Go, then continues solving up to the configured level limit (999 by default). Set the limit with **Levels** and start autoplay with **Start**.
 - When several arrows have clear, independent exits, autoplay taps up to five rapidly in sequence and then rescans the board.
 - Autoplay waits until it recognizes the opened level board, then waits four seconds and makes exactly two inward pinches to zoom out and reveal the board before solving. If no clear arrow is found, it taps the game's **#** grid toggle once per level and scans again.
-- No zoom gestures run while solving a level; the only pinch gesture is inward during the level-start pause. If a recognized board has no verified move for seven seconds, autoplay slowly pans left, then right, and back left to its original position, rescanning and solving between pans.
+- No zoom or drag gestures run while solving a level; the only pinch gesture is inward during the level-start pause. When no move is detected, autoplay rescans without dragging the screen.
 - It keeps the old Color Flow completion button and ruler handling. Other games can have different level-completion screens and may need a manual tap.
 
 The arrowhead detector still expects clear visual contrast and a straight exit direction. This source does not promise compatibility with every arrow game or special board mechanic. Test each game before relying on autoplay.

@@ -64,9 +64,7 @@ public class OverlayService extends AccessibilityService {
     private boolean awaitingLevelOpen;
     private long lastCaptureStarted;
     private long levelSettleUntil;
-    private long lastProgressAt;
     private int levelPinchesRemaining;
-    private int stallPanStep;
     private AlertDialog levelPicker;
     private Button levels;
     private int levelsCleared;
@@ -431,7 +429,6 @@ public class OverlayService extends AccessibilityService {
         this.awaitingLevelOpen = false;
         this.levelSettleUntil = 0L;
         this.levelPinchesRemaining = 0;
-        this.stallPanStep = 0;
         this.geometry = null;
         this.main.removeCallbacks(this.timeout);
         if (this.marks != null) {
@@ -491,9 +488,7 @@ public class OverlayService extends AccessibilityService {
         this.bombPlanNotice = "";
         this.levelSettleUntil = 0L;
         this.awaitingLevelOpen = moveCollector;
-        this.lastProgressAt = SystemClock.uptimeMillis();
         this.levelPinchesRemaining = moveCollector ? 2 : 0;
-        this.stallPanStep = 0;
         updateControls();
         this.progressDeadline = SystemClock.uptimeMillis() + 30000;
         queueCapture(this.ticket, 0L);
@@ -527,17 +522,7 @@ public class OverlayService extends AccessibilityService {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
-    public void waitForProgress(int request, String reason, boolean stalled) {
-        if (stalled && this.performDrag) {
-            long sinceProgress = SystemClock.uptimeMillis() - this.lastProgressAt;
-            if (sinceProgress >= 7000L && startStallPan(request)) {
-                return;
-            }
-            if (sinceProgress < 7000L) {
-                queueCapture(request, Math.min(750L, 7000L - sinceProgress));
-                return;
-            }
-        }
+    public void waitForProgress(int request, String reason) {
         if (SystemClock.uptimeMillis() < this.progressDeadline) {
             queueCapture(request, 750L);
         } else {
@@ -609,7 +594,7 @@ public class OverlayService extends AccessibilityService {
         @Override // android.accessibilityservice.AccessibilityService.TakeScreenshotCallback
         public void onFailure(int errorCode) {
             if (OverlayService.this.performDrag && errorCode == 3) {
-                OverlayService.this.waitForProgress(this.val$request, "Screen capture is busy. Autoplay stopped.", false);
+                OverlayService.this.waitForProgress(this.val$request, "Screen capture is busy. Autoplay stopped.");
             } else {
                 OverlayService.this.fail(this.val$request, OverlayService.this.screenshotError(errorCode));
             }
@@ -749,7 +734,7 @@ public class OverlayService extends AccessibilityService {
     public /* synthetic */ void lambda$convertScreenshot$10(int request, int capturedWindow, String image) {
         if (isCurrent(request)) {
             if (capturedWindow != this.windowId) {
-                waitForProgress(request, "Waiting for the game window to settle.", false);
+                waitForProgress(request, "Waiting for the game window to settle.");
                 return;
             }
             this.resultWindowId = capturedWindow;
@@ -867,7 +852,7 @@ public class OverlayService extends AccessibilityService {
     public void applyResult(final int request, String json) {
         if (isCurrent(request)) {
             if (this.resultWindowId != this.windowId) {
-                waitForProgress(request, "Waiting for the game window to settle.", false);
+                waitForProgress(request, "Waiting for the game window to settle.");
                 return;
             }
             if (this.performDrag && waitForGameWindow(request)) {
@@ -885,7 +870,6 @@ public class OverlayService extends AccessibilityService {
                     this.awaitingLevelOpen = false;
                     this.levelSettleUntil = SystemClock.uptimeMillis() + LEVEL_OPEN_DELAY_MS
                             + LEVEL_PINCH_DURATION_MS * 2 + 580L;
-                    this.lastProgressAt = this.levelSettleUntil;
                     this.progressDeadline = SystemClock.uptimeMillis() + 30000L;
                     this.main.postDelayed(new Runnable() {
                         @Override
@@ -905,7 +889,7 @@ public class OverlayService extends AccessibilityService {
                         queueCapture(request, 90L);
                         return;
                     } else if (this.performDrag) {
-                        waitForProgress(request, reason, result.optBoolean("stalled"));
+                        waitForProgress(request, reason);
                         return;
                     } else {
                         fail(request, reason);
@@ -963,30 +947,6 @@ public class OverlayService extends AccessibilityService {
                 fail(request, "Could not verify a move.");
             }
         }
-    }
-
-    private boolean startStallPan(int request) {
-        if (this.stallPanStep >= 3 || !isCurrent(request)) {
-            return false;
-        }
-        if (waitForGameWindow(request)) {
-            return true;
-        }
-        float[] offsets = {-0.25f, 0.50f, -0.25f};
-        float offset = offsets[this.stallPanStep];
-        float startX = (0.5f - offset * 0.5f) * this.geometry.width();
-        float endX = startX + offset * this.geometry.width();
-        GestureDescription.Builder swipe = new GestureDescription.Builder();
-        for (int finger : new int[]{-1, 1}) {
-            float y = this.geometry.height() * (0.53f + finger * 0.045f);
-            Path path = new Path();
-            path.moveTo(startX, y);
-            path.lineTo(endX, y);
-            swipe.addStroke(new GestureDescription.StrokeDescription(path, 0L, 1000L));
-        }
-        this.gestureInFlight = true;
-        dispatchMove(request, swipe.build(), "stall-pan", null, -1);
-        return true;
     }
 
     private void pinchInDuringSettle(int request) {
@@ -1077,24 +1037,13 @@ public class OverlayService extends AccessibilityService {
                 if ("next".equals(this.val$kind)) {
                     OverlayService.this.awaitingLevelOpen = true;
                     OverlayService.this.levelPinchesRemaining = 2;
-                    OverlayService.this.stallPanStep = 0;
                     OverlayService.this.bombLevel = false;
                     OverlayService.this.levelSettleUntil = 0L;
-                    OverlayService.this.lastProgressAt = SystemClock.uptimeMillis();
-                }
-                if ("stall-pan".equals(this.val$kind)) {
-                    OverlayService.this.stallPanStep = (OverlayService.this.stallPanStep + 1) % 3;
-                    OverlayService.this.lastProgressAt = SystemClock.uptimeMillis();
-                    OverlayService.this.progressDeadline = OverlayService.this.lastProgressAt + 23000L;
-                    OverlayService.this.queueCapture(this.val$request, 350L);
-                    return;
                 }
                 if (!"level-zoom".equals(this.val$kind) && !"grid".equals(this.val$kind) &&
                         !"ruler".equals(this.val$kind) && !"next".equals(this.val$kind)) {
-                    OverlayService.this.lastProgressAt = SystemClock.uptimeMillis();
-                    OverlayService.this.progressDeadline = OverlayService.this.lastProgressAt + 23000L;
+                    OverlayService.this.progressDeadline = SystemClock.uptimeMillis() + 23000L;
                 }
-                OverlayService.this.progressDeadline = SystemClock.uptimeMillis() + 23000;
                 if ("batch".equals(this.val$kind)) {
                     OverlayService.this.web.evaluateJavascript(
                             "confirmBatchTap(" + this.val$request + "," + this.val$index + ")", null);

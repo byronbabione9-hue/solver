@@ -80,7 +80,7 @@ async function scanImage(source,request,autoplay,levelLimit=0,singleTap=false,us
         });
         rejected=rejected.filter(move=>arrowHeadStillPresent(board,move));
         bombLevel ||= markers.length>0;
-        const options={plan:usePlanning && autoplay,partial:usePlanning && autoplay && !bombLevel,
+        const options={plan:usePlanning && autoplay,partial:usePlanning && !bombLevel,
             candidates:arrows};
         const candidates=eligibleMoves(board,moving,rejected,markers,options);
         const action=candidates.next().value;

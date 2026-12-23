@@ -751,8 +751,8 @@ function rulerControl(data,width,height) {
 }
 
 function gridControl(data,width,height) {
-    const left=Math.round(width*.87),right=Math.round(width*.955);
-    const top=Math.round(height*.87),bottom=Math.round(height*.912);
+    const left=Math.round(width*.79),right=Math.round(width*.96);
+    const top=Math.round(height*.86),bottom=Math.round(height*.95);
     const dark=(x,y)=>{
         const i=(y*width+x)*4;
         return data[i]<90 && data[i+1]<95 && data[i+2]<145 && data[i+2]>data[i]+15;
@@ -769,12 +769,14 @@ function gridControl(data,width,height) {
         for (let y=top;y<bottom;y++) if (dark(x,y)) count++;
         if (count) columns.push([x,count]);
     }
-    const rowHits=rows.filter(([,count])=>count>(right-left)*.42);
-    const columnHits=columns.filter(([,count])=>count>(bottom-top)*.42);
+    const rowHits=rows.filter(([,count])=>count>(right-left)*.20);
+    const columnHits=columns.filter(([,count])=>count>(bottom-top)*.20);
     const separated=(hits,minimum)=>hits.some(([position],index)=>
         hits.slice(index+1).some(([other])=>other-position>=minimum));
-    if (ink<(right-left)*(bottom-top)*.12 ||
-        !separated(rowHits,height*.007) || !separated(columnHits,width*.025)) return null;
+    if (ink<(right-left)*(bottom-top)*.01 ||
+        !separated(rowHits,height*.006) || !separated(columnHits,width*.015)) return null;
+    const x=(columnHits[0][0]+columnHits.at(-1)[0])/2;
+    const y=(rowHits[0][0]+rowHits.at(-1)[0])/2;
     const lavender=(x,y)=>{
         const i=(y*width+x)*4;
         return data[i]>185 && data[i+1]>180 && data[i+2]>205 &&
@@ -795,7 +797,7 @@ function gridControl(data,width,height) {
         return lines;
     };
     const active=distinctLines(lineColumns,width*.02)>=3;
-    return {point:[.911,.892],active};
+    return {point:[x/width,y/height],active};
 }
 
 function isGameplay(data,width,height) {

@@ -11,6 +11,7 @@ Open this folder in Android Studio, install Android SDK Platform 35 and JDK 17, 
 - The accessibility service now accepts any foreground app instead of requiring one hard-coded game package.
 - The offline image reader estimates local board background colors and scans a wider vertical area.
 - The reader proceeds when it recognizes arrowheads, even when the app is not Color Flow. On boards with the **#** control, it ignores the pale guide grid and checks whether each arrowhead has a clear straight exit ray; an arrow may bend or cross its own body without blocking that exit.
+- Maze Go's dim, outlined arrows are recognized from the full board, and the lower-right grid control is located from its grid icon. **Solve** can mark a safe exit that reaches the board edge even if the arrow's ray continues into the surrounding margin.
 - Autoplay recognizes and taps Easy Go Arrow's blue **Next Level** button and the purple **Next Level** button used by Maze Go, then continues solving up to the configured level limit (999 by default). Set the limit with **Levels** and start autoplay with **Start**.
 - When several arrows have clear, independent exits, autoplay taps up to five rapidly in sequence and then rescans the board.
 - Autoplay waits until it recognizes the opened level board, then waits four seconds and makes exactly two inward pinches to zoom out and reveal the board before solving. If no clear arrow is found, it taps the game's **#** grid toggle once per level and scans again.
